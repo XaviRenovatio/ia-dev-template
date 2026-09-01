@@ -274,6 +274,109 @@ Ambos tracks comparten los mismos requisitos de CI, `AI_USAGE.md`, `DEMO_PLAN.md
 - [docs/AI_CODE_SMELLS.md](docs/AI_CODE_SMELLS.md) — los 6 AI Smells del curso + auditoría automática
 - [tools/audit_code.py](tools/audit_code.py) — script de auditoría para el Lab 1
 
+## 🚀 Proyecto Final — Release Candidate
+
+### Descripción
+
+Este Release Candidate implementa un agente RAG para el escenario de Historial de Transacciones de LegacyPay. El agente consulta el PRD mediante búsqueda lexical, utiliza una herramienta con schema JSON y mantiene una trayectoria auditable de sus decisiones.
+
+El diseño prioriza un alcance controlado, límite de ejecución y supervisión humana para operaciones sensibles.
+
+### Cómo probarlo en 5 minutos
+
+1. Activar el entorno virtual:
+
+```bash
+source .venv/bin/activate
+```
+
+2. Ejecutar la suite de pruebas:
+
+```bash
+uv run --frozen pytest -q
+```
+
+3. Ejecutar las pruebas con cobertura:
+
+```bash
+uv run --frozen pytest -q --cov=app --cov-report=term-missing --cov-fail-under=60
+```
+
+4. Verificar calidad del código:
+
+```bash
+uv run --frozen ruff check .
+```
+
+5. Ejecutar el Eval Set:
+
+```bash
+uv run --frozen python evals/eval_agent.py
+```
+
+El estado esperado es una suite de tests aprobada, cobertura superior al mínimo requerido y Ruff sin errores.
+
+### Arquitectura
+
+```text
+Usuario
+   │
+   ▼
+Agent Loop
+(app/agent/loop.py)
+   │
+   ├── Percibir consulta
+   │
+   ├── Decidir acción
+   │
+   └── Actuar mediante tool
+              │
+              ▼
+       buscar_regla_prd()
+              │
+              ▼
+        PRD.md (RAG lexical)
+              │
+              ▼
+       Resultado verificable
+              │
+              ▼
+     logs/agent_run.jsonl
+       (trazabilidad)
+```
+
+El agente ejecuta un ciclo percibir-decidir-actuar con `MAX_STEPS = 5`. La búsqueda se realiza sobre el PRD mediante recuperación lexical. Las operaciones que requieren autorización humana no son ejecutadas directamente por el agente.
+
+### Tools disponibles
+
+| Tool               | Propósito                                                                     |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `buscar_regla_prd` | Busca términos y reglas relevantes dentro del PRD mediante retrieval lexical. |
+
+La herramienta utiliza un schema estructurado y devuelve resultados que pueden ser utilizados por el loop para construir una respuesta verificable.
+
+### Barandas implementadas
+
+* **Budget / límite de ejecución:** `MAX_STEPS = 5` evita ciclos indefinidos.
+* **Human-in-the-loop:** las acciones sensibles requieren autorización humana y no pueden ser ejecutadas directamente por el agente.
+* **Log auditable:** cada ejecución relevante queda registrada en `logs/agent_run.jsonl`.
+
+### Criterios de aceptación
+
+* [x] El agente consulta el PRD mediante retrieval lexical.
+* [x] Existe una tool con schema JSON para consultar reglas.
+* [x] El loop posee una condición de parada con `MAX_STEPS = 5`.
+* [x] La trayectoria del agente se registra de forma estructurada.
+* [x] Existe un Eval Set con casos funcionales y adversariales.
+* [x] Se implementan barandas explícitas para controlar la ejecución.
+* [x] Los tests automatizados pasan correctamente.
+* [x] La cobertura supera el mínimo requerido del 60%.
+* [x] Ruff no reporta errores.
+* [x] El proyecto dispone de documentación de uso de IA y postmortem.
+* [ ] Video demo final.
+* [ ] Handoff mediante issue etiquetado `handoff`.
+
+
 ## Referencias externas
 
 - [uv — gestor de dependencias](https://docs.astral.sh/uv/)
